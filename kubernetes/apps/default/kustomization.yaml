@@ -7,7 +7,6 @@ resources:
   - ./immich
   - ./omni-tools
   # - ./local-ai
-  # - ./kitchenowl
   - app-template.ocirepository.yaml
   - rclone-filen.secret.sops.yaml
 
