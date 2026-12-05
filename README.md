@@ -161,6 +161,38 @@ flux bootstrap github \
 
 ## 🛠️ Daily Operations
 
+### Access the Cluster (talosconfig & kubeconfig)
+
+`talos/rendered/` is git-ignored, so on a new machine (or after the kubeconfig expired) regenerate both configs from the encrypted cluster secrets and write them to the default locations `talosctl` and `kubectl` read from (`~/.talos/config` and `~/.kube/config`). Requires the age key in `~/.config/sops/age/keys.txt` (auto-mounted in the devcontainer).
+
+```bash
+cd talos/
+unset TALOSCONFIG KUBECONFIG   # make sure the default paths are used
+
+# Regenerate talosconfig (admin client cert signed by the cluster CA)
+# ⚠️ Overwrites ~/.talos/config
+mkdir -p ~/.talos
+talosctl gen config beehive https://192.168.178.10:6443 \
+  --with-secrets <(sops -d secrets.sops.yaml) \
+  --output-types talosconfig \
+  --output ~/.talos/config --force
+
+# Use the node IP, not the VIP (the VIP depends on etcd/Kubernetes being healthy)
+talosctl config endpoint 192.168.178.11
+talosctl config node 192.168.178.11
+
+# Fetch kubeconfig, merged into ~/.kube/config (existing "beehive" context is replaced)
+talosctl kubeconfig --nodes 192.168.178.11 --force
+
+# Verify
+talosctl health
+kubectl get nodes
+```
+
+> ⚠️ Both files grant full admin access — never commit them. The kubeconfig client cert is valid for ~1 year; just re-run `talosctl kubeconfig` when it expires.
+
+> 💡 In the devcontainer, `~/.talos` and `~/.kube` live inside the container and are lost when it is rebuilt — just re-run the steps above.
+
 ### Add a New Application
 
 1. Create directory structure: `mkdir -p kubernetes/apps/<namespace>/myapp`
