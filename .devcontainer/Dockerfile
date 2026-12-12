@@ -1,6 +1,6 @@
 FROM alpine:3.25
 
-ARG TALOS_VERSION=v1.14.7
+ARG TALOS_VERSION=v1.14.8
 ARG FLUX_VERSION=v2.10.1
 
 # Install packages and download tools with checksum verification
