@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: snowflake
+  labels:
+    # Der Proxy braucht keine Sonderrechte, daher die strengste Stufe
+    pod-security.kubernetes.io/enforce: restricted

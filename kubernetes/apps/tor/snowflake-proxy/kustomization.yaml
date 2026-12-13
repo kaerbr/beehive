@@ -1,0 +1,13 @@
+resources:
+  - app.yaml
+  - vmservicescrape.yaml
+
+configMapGenerator:
+  - name: snowflake-proxy-dashboard
+    files:
+      - dashboard.grafana.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+generatorOptions:
+  disableNameSuffixHash: true
