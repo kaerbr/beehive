@@ -1,0 +1,5 @@
+namespace: tor
+resources:
+  - namespace.yaml
+  - ./snowflake-proxy
+  - app-template.ocirepository.yaml
