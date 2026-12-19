@@ -9,8 +9,11 @@ node:
   snapshotController:
     enabled: false # kommt aus infrastructure/crd/storage-system/external-snapshotter
 
-# workaround für bug in helm chart
-snapshotClasses: []
+snapshotClasses:
+  - name: rawfile-localpv
+    enabled: true
+    deletionPolicy: Delete
+    isDefault: true
 
 crds:
   enabled: false
