@@ -18,7 +18,7 @@ spec:
           snowflake-proxy:
             image:
               repository: thetorproject/snowflake-proxy
-              tag: v2.15.4
+              tag: v2.15.5
             args:
               - -capacity=20
               - -summary-interval=1m # Traffic-Metriken werden nur in diesem Takt aktualisiert
