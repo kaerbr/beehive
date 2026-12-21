@@ -5,3 +5,6 @@ resources:
   - ./blocky
   - ./unbound
   - app-template.ocirepository.yaml
+
+components:
+  - ../../components/network-policies/base

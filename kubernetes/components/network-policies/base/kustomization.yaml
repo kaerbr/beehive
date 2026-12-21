@@ -1,0 +1,9 @@
+# Basis für jeden Namespace mit NetworkPolicies:
+# alles verbieten (Ingress + Egress), DNS über CoreDNS erlauben.
+# Einbinden per `components: [../../components/network-policies/base]`;
+# den Namespace setzt die einbindende Kustomization.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - default-deny.yaml
+  - allow-dns.yaml

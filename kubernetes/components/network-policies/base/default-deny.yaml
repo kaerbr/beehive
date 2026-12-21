@@ -1,0 +1,11 @@
+# Whitelist-Prinzip: ohne weitere Policy darf kein Pod im Namespace
+# Verbindungen annehmen oder aufbauen.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

@@ -1,0 +1,55 @@
+# Unbound ist nur für Blocky da.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: unbound-allow-from-blocky
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: unbound
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: blocky
+      ports:
+        - protocol: UDP
+          port: 5335
+        - protocol: TCP
+          port: 5335
+---
+# Rekursive Auflösung: Root-, TLD- und autoritative Server im Internet
+# (53), optional DNS-over-TLS (853).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: unbound-allow-recursion
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: unbound
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - fc00::/7
+              - fe80::/10
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: TCP
+          port: 853

@@ -138,6 +138,7 @@ talosctl gen config "${CLUSTER_NAME}" "https://${VIP}:6443" \
   --config-patch @patches/machine-network-common.yaml \
   --config-patch @patches/metrics-server.yaml \
   --config-patch @patches/ntp.yaml \
+  --config-patch @patches/flannel-network-policies.yaml \
   --config-patch-control-plane @patches/vip.yaml \
   --config-patch-control-plane @patches/allow-controlplane-workloads.yaml \
   --config-patch-control-plane @patches/allow-controlplane-loadbalancer.yaml \

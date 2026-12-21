@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internet
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # Pods (10.244.0.0/16) und Services (10.96.0.0/12)
+              - 172.16.0.0/12
+              - 192.168.0.0/16 # LAN inkl. Fritzbox
+              - 169.254.0.0/16 # Link-Local: Talos-Host-DNS, Metadaten-Endpoints
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - fc00::/7 # ULA: Pods, Services und LAN (fd00::/…)
+              - fe80::/10 # Link-Local

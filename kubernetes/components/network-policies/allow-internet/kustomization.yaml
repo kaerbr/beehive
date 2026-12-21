@@ -1,0 +1,8 @@
+# Alle Pods im Namespace dürfen ins Internet, aber nicht ins LAN,
+# in den Cluster oder an Link-Local-Dienste des Nodes.
+# Nur für Namespaces, in denen wirklich jeder Pod raus muss (z. B. tor);
+# sonst eine eigene Policy mit passendem podSelector schreiben.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - allow-internet.yaml

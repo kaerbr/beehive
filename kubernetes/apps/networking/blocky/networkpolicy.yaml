@@ -1,0 +1,95 @@
+# DNS-Anfragen aus dem Heimnetz. Der Service nutzt externalTrafficPolicy: Local,
+# die Client-IP bleibt also erhalten und lässt sich hier einschränken.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: blocky-allow-dns-from-lan
+spec:
+  podSelector:
+    matchLabels:
+      app: blocky
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 192.168.178.0/24
+        - ipBlock:
+            cidr: fd00::/64 # ULA-Präfix der Fritzbox
+      ports:
+        - protocol: UDP
+          port: dnsudp
+        - protocol: TCP
+          port: dnstcp
+---
+# Web-UI/API über die Ingress-Route blocky.beehive.lan64.de
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: blocky-allow-api-from-traefik
+spec:
+  podSelector:
+    matchLabels:
+      app: blocky
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: blocky-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: blocky
+  policyTypes:
+    - Egress
+  egress:
+    # Upstream: Unbound im selben Namespace
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: unbound
+      ports:
+        - protocol: UDP
+          port: 5335
+        - protocol: TCP
+          port: 5335
+    # Download der Blocklisten (HTTPS). Hostnamen löst Blocky über CoreDNS
+    # auf (allow-dns), einen externen DNS-Upstream gibt es nicht.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - fc00::/7
+              - fe80::/10
+      ports:
+        - protocol: TCP
+          port: 443
+    # clientLookup: Reverse-DNS an der Fritzbox, um Client-IPs Gerätenamen zuzuordnen
+    - to:
+        - ipBlock:
+            cidr: 192.168.178.1/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

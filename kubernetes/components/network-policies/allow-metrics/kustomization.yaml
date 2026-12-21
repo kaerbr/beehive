@@ -1,0 +1,7 @@
+# vmagent (Namespace monitoring) darf den Container-Port namens `metrics`
+# aller Pods im Namespace scrapen. Pods ohne Port mit diesem Namen
+# brauchen eine eigene Policy.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - allow-metrics.yaml

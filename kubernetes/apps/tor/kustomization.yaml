@@ -3,3 +3,9 @@ resources:
   - namespace.yaml
   - ./snowflake-proxy
   - app-template.ocirepository.yaml
+
+# Snowflake braucht nur DNS, Internet (ohne LAN/Cluster) und eingehendes Scraping.
+components:
+  - ../../components/network-policies/base
+  - ../../components/network-policies/allow-internet
+  - ../../components/network-policies/allow-metrics
