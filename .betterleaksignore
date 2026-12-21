@@ -1,0 +1,3 @@
+# SHA-256 of exact secret values to ignore. Generate: printf '%s' "$VALUE" | betterleaks fingerprint
+# YAML alias "*dbPassword" (immich), flagged by generic-password. Not a secret.
+4ddf88cfde1422ce4fe2fde0d78eb5475f2bfea3a944e3f2d9c86e96a89cd2e4
