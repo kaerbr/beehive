@@ -96,3 +96,8 @@ spec:
         existingClaim: paperless-ngx-consume
         globalMounts:
           - path: /data/paperless-ngx/consume
+
+      gickup:
+        existingClaim: gickup
+        globalMounts:
+          - path: /data/gickup

@@ -1,0 +1,98 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gickup
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 24h
+  values:
+    controllers:
+      gickup:
+        type: cronjob
+        cronjob:
+          schedule: "0 2 * * *" # vor VolSync (03:00), damit der Upload nach filen den frischen Stand hat
+          timeZone: Europe/Berlin
+          concurrencyPolicy: Forbid
+          backoffLimit: 1
+        containers:
+          gickup:
+            image:
+              repository: ghcr.io/cooperspencer/gickup
+              tag: 0.10.48-rootless
+            args:
+              - /config/conf.yml # ohne `cron:` in conf.yml läuft gickup einmal und beendet sich
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 2Gi # go-git hält beim Klonen großer Repos einiges im RAM
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              privileged: false
+              capabilities:
+                drop:
+                  - ALL
+        pod:
+          automountServiceAccountToken: false
+          securityContext: # 1000 wie miniserve (hängt das PVC ein) und VolSync-Default; das rootless-Image läuft mit jeder UID
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+
+    configMaps:
+      config:
+        data:
+          conf.yml: |
+            # yaml-language-server: $schema=https://raw.githubusercontent.com/cooperspencer/gickup/refs/heads/main/gickup_spec.json
+            source:
+              github:
+                # ohne `user` nimmt gickup den Besitzer des Tokens, inkl. privater Repos
+                - token_file: /secrets/token
+                  starred: true
+            destination:
+              local:
+                - path: /data
+                  structured: true # <hoster>/<owner>/<repo>
+                  mirror: true # bare mit allen Refs; verschwindet ein Repo upstream, bleibt die Kopie liegen
+                  lfs: false # bei true braucht gickup git/git-lfs und ein beschreibbares $HOME
+
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /config
+            readOnly: true
+
+      github-token:
+        type: secret
+        name: gickup # secret.sops.yaml
+        globalMounts:
+          - path: /secrets
+            readOnly: true
+
+      data:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 25Gi
+        dataSourceRef:
+          kind: ReplicationDestination
+          apiGroup: volsync.backube
+          name: gickup
+        globalMounts:
+          - path: /data
+
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

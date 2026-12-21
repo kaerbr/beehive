@@ -6,6 +6,7 @@ resources:
   # - ./webchanges
   - ./immich
   - ./omni-tools
+  - ./gickup
   # - ./local-ai
   - app-template.ocirepository.yaml
   - rclone-filen.secret.sops.yaml

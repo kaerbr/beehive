@@ -1,0 +1,4 @@
+resources:
+  - app.yaml
+  - secret.sops.yaml
+  - volsync.yaml
