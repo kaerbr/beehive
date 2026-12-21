@@ -1,0 +1,184 @@
+# Wegwerf-Testinstanz für Immich v4 + Postgres 19 auf CoW-Klonen der Produktiv-PVCs.
+# Bewusst nicht in kustomization.yaml: wird nur manuell angewendet, siehe README.md.
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich-v4
+  namespace: default
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  interval: 24h
+  install:
+    timeout: 30m
+  values:
+    controllers:
+      server:
+        replicas: 1
+        containers:
+          database:
+            image:
+              repository: ghcr.io/immich-app/postgres
+              # Migrations-Image: hebt den pg16-Cluster aus PGDATAOLD auf pg19.
+              # PGDATA nicht setzen: der Entrypoint nimmt /var/lib/postgresql/data/19,
+              # weil das Volume dort eingehängt ist. Der alte Cluster wird zu .../pgdata.bak.
+              # Danach: Tag 19-vectorchord1.5.0, PGDATAOLD entfernen.
+              tag: 19-vectorchord1.5.0-upgrade
+            env:
+              POSTGRES_USER: &dbUser immich
+              POSTGRES_DB: &dbName immich
+              POSTGRES_PASSWORD: &dbPassword Immich123!()
+              POSTGRES_INITDB_ARGS: --data-checksums
+              # liegt nicht in den Ordnern, die major-upgrade.sh selbst durchsucht
+              PGDATAOLD: /var/lib/postgresql/data/pgdata
+            probes:
+              # pg_upgrade läuft vor dem Start von Postgres: ohne startup-Probe
+              # würde liveness den Container nach 30 s mitten im Upgrade killen
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["pg_isready", "-U", *dbUser, "-d", *dbName]
+                  periodSeconds: 10
+                  failureThreshold: 60
+              readiness: &pgProbe
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["pg_isready", "-U", *dbUser, "-d", *dbName]
+                  periodSeconds: 10
+              liveness: *pgProbe
+
+          valkey:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2-alpine
+
+          server:
+            image:
+              repository: ghcr.io/immich-app/immich-server
+              tag: v4.0.0
+            env:
+              REDIS_HOSTNAME: localhost
+              DB_HOSTNAME: localhost
+              DB_USERNAME: *dbUser
+              DB_DATABASE_NAME: *dbName
+              DB_PASSWORD: *dbPassword
+              TZ: Europe/Berlin
+              IMMICH_CONFIG_FILE: /config/immich.json
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/server/ping, port: 2283 }
+                  periodSeconds: 10
+                  failureThreshold: 60
+
+          machine-learning:
+            image:
+              repository: ghcr.io/immich-app/immich-machine-learning
+              tag: v4.0.0
+            env:
+              MACHINE_LEARNING_MODEL_TTL: "0"
+              MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL: ViT-B-16-SigLIP2__webli
+
+    # kein Ingress: kubectl port-forward svc/immich-v4 2283
+    service:
+      server:
+        controller: server
+        ports:
+          http:
+            port: 2283
+
+    configMaps:
+      config:
+        data:
+          immich.json: |
+            {
+              "machineLearning": {
+                "urls": ["http://localhost:3003"],
+                "clip": {
+                  "modelName": "ViT-B-16-SigLIP2__webli"
+                }
+              }
+            }
+
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          server:
+            server:
+              - path: /config
+                readOnly: true
+
+      # Klone (CoW/Reflink, kostet kaum Platz). Größe muss >= Quelle sein.
+      library:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        dataSource: { kind: PersistentVolumeClaim, name: immich-library }
+        advancedMounts:
+          server:
+            server:
+              - path: /data
+
+      generated:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        dataSource: { kind: PersistentVolumeClaim, name: immich-generated }
+        advancedMounts:
+          server:
+            server:
+              - path: /data/thumbs
+                subPath: thumbs
+              - path: /data/encoded-video
+                subPath: encoded-video
+
+      database:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        dataSource: { kind: PersistentVolumeClaim, name: immich-database }
+        advancedMounts:
+          server:
+            database:
+              - path: /var/lib/postgresql/data
+
+      model-cache:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        dataSource: { kind: PersistentVolumeClaim, name: immich-model-cache }
+        advancedMounts:
+          server:
+            machine-learning:
+              - path: /cache
+
+      # Original, nur lesend (wie in Prod) - kein Klon nötig
+      external:
+        type: persistentVolumeClaim
+        existingClaim: immich-external
+        advancedMounts:
+          server:
+            server:
+              - path: /external/photos
+                readOnly: true
+            machine-learning:
+              - path: /external/photos
+                readOnly: true
+
+      # neu in v4 empfohlen; für den Test reicht emptyDir
+      cache:
+        type: emptyDir
+        advancedMounts:
+          server:
+            server:
+              - path: /cache
