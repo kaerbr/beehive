@@ -31,6 +31,16 @@ vmagent:
         regex: (apiserver_request_duration_seconds|apiserver_request_sli_duration_seconds|etcd_request_duration_seconds)_bucket
         action: drop
 
+vlsingle:
+  enabled: true
+  spec:
+    storage:
+      resources:
+        requests:
+          storage: 5Gi
+vlagent:
+  enabled: true
+
 # Ohne Empfänger konfiguriert, daher vorerst aus (vmalert braucht einen Notifier)
 alertmanager:
   enabled: false
@@ -88,6 +98,8 @@ grafana:
     ingressClassName: traefik
     hosts:
       - grafana.beehive.lan64.de
+  plugins:
+    - victoriametrics-logs-datasource
 
 # Talos bindet diese Komponenten an 127.0.0.1 bzw. etcd braucht Client-Zertifikate,
 # von außen nicht abfragbar
