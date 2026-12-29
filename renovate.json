@@ -65,6 +65,24 @@
     },
     {
       "customType": "regex",
+      "description": "Update sops version in Dockerfile",
+      "managerFilePatterns": [".devcontainer/Dockerfile"],
+      "matchStrings": ["ARG SOPS_VERSION=(?<currentValue>v[\\d.]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "getsops/sops"
+    },
+    {
+      "customType": "regex",
+      "description": "Update age version and checksum in Dockerfile",
+      "managerFilePatterns": [".devcontainer/Dockerfile"],
+      "matchStrings": [
+        "ARG AGE_VERSION=(?<currentValue>v[\\d.]+)\\s+ARG AGE_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "github-release-attachments",
+      "depNameTemplate": "FiloSottile/age"
+    },
+    {
+      "customType": "regex",
       "description": "Custom manager for bjw-s app-template style",
       "managerFilePatterns": [
         "kubernetes/**/*.yaml",
