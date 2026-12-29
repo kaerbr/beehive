@@ -19,14 +19,12 @@ spec:
           database:
             image:
               repository: ghcr.io/immich-app/postgres
-              tag: 16-vectorchord0.4.3-pgvectors0.2.0
+              tag: 19-vectorchord1.5.0-pgvector0.8.7
             env:
               POSTGRES_USER: &dbUser immich
               POSTGRES_DB: &dbName immich
               POSTGRES_PASSWORD: &dbPassword Immich123!()
               POSTGRES_INITDB_ARGS: --data-checksums
-              # Unterordner, weil ext4 (rawfile) im Mount-Root lost+found anlegt und initdb dann abbricht
-              PGDATA: /var/lib/postgresql/data/pgdata
             # pg_isready wie healthcheck.sh im Image; dessen Checksummen-Prüfung bewusst nicht,
             # ein Neustart repariert keine beschädigten Seiten
             probes:
@@ -67,7 +65,7 @@ spec:
           server:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.3
+              tag: v4.0.1
             env:
               REDIS_HOSTNAME: localhost
               DB_HOSTNAME: localhost
@@ -111,7 +109,7 @@ spec:
           machine-learning:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3
+              tag: v4.0.1
             env:
               MACHINE_LEARNING_MODEL_TTL: "0"
               MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL: ViT-B-16-SigLIP2__webli
@@ -123,7 +121,7 @@ spec:
                 spec:
                   httpGet: { path: /ping, port: 3003 }
                   periodSeconds: 10
-                  failureThreshold: 30
+                  failureThreshold: 60
               readiness:
                 enabled: true
                 custom: true
@@ -237,7 +235,7 @@ spec:
             server:
               - path: /data
 
-      # Miniaturansichten und umgewandelte Videos: jederzeit neu erzeugbar, daher eigenes PVC ohne VolSync-Backup.
+      # Miniaturansichten, umgewandelte Videos und Cache: jederzeit neu erzeugbar, daher eigenes PVC ohne VolSync-Backup.
       generated:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
@@ -249,6 +247,9 @@ spec:
                 subPath: thumbs
               - path: /data/encoded-video
                 subPath: encoded-video
+              # ab v4: wiederbeschaffbare Daten (z. B. Reverse Geocoding)
+              - path: /cache
+                subPath: cache
 
       # YOUR EXTERNAL LIBRARY - Only for Server (and ML if you want OCR on external files)
       external:
