@@ -95,15 +95,15 @@ Install these tools on your workstation:
 - [talosctl](https://www.talos.dev/latest/introduction/getting-started/) — Talos CLI
 - [kubectl](https://kubernetes.io/docs/tasks/tools/) — Kubernetes CLI
 - [flux](https://fluxcd.io/flux/installation/) — Flux CLI
-- [sops](https://github.com/getsops/sops) — Secret encryption
-- [age](https://github.com/FiloSottile/age) — Encryption keys
+- [sops](https://github.com/getsops/sops) — Secret encryption (>= 3.12.2 for post-quantum keys)
+- [age](https://github.com/FiloSottile/age) — Encryption keys (>= 1.3 for post-quantum keys)
 
 **Or use the devcontainer!**
 
 ### 1️⃣ Generate Age Key Pair (First-Time Setup)
 
 ```bash
-# Generate age key pair
+# Generate post-quantum age key pair (public key starts with age1pq1, requires age >= 1.3)
 mkdir -p ~/.config/sops/age
 age-keygen -o ~/.config/sops/age/keys.txt
 
