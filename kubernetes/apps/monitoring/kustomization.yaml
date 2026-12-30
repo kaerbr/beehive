@@ -2,4 +2,5 @@ namespace: monitoring
 # Namespace und Operator-CRDs liegen in infrastructure/crd/monitoring
 resources:
   - ./victoria-metrics-k8s-stack
+  - networkpolicy.yaml
   # - ./speedtest-exporter
