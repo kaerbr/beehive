@@ -15,6 +15,9 @@ spec:
       server:
         forceRename: immich
         replicas: 1
+        pod:
+          labels:
+            beehive.lan64.de/egress: internet # ML-Modelle (model-cache hat kein Backup), Geodaten
         containers:
           database:
             image:
@@ -147,6 +150,9 @@ spec:
         cronjob:
           schedule: "@hourly"
           concurrencyPolicy: Forbid
+        pod:
+          labels:
+            beehive.lan64.de/egress: internet # filen
         containers:
           filen-sync:
             image:

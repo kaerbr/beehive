@@ -12,6 +12,12 @@ resources:
   - app-template.ocirepository.yaml
   - rclone-filen.secret.sops.yaml
 
+# Alles verboten außer DNS, Zugriff von Traefik und HTTPS für Pods mit Label
+components:
+  - ../../components/network-policies/base
+  - ../../components/network-policies/allow-traefik
+  - ../../components/network-policies/allow-https-by-label
+
 # Für alle HelmReleases: Installs dürfen länger dauern (PVC-Restore über VolSync)
 # und werden bei Fehlschlag bis zu 3x wiederholt (danach bleibt der Fehler sichtbar stehen).
 patches:

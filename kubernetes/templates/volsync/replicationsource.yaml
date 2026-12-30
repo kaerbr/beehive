@@ -11,6 +11,8 @@ spec:
     rcloneConfigSection: ${VOLSYNC_RCLONE_CONFIG_SECTION:=filen}
     rcloneDestPath: Backups/beehive/volsync/${PVC}
     copyMethod: Snapshot
+    moverPodLabels:
+      beehive.lan64.de/egress: internet # filen
     moverSecurityContext:
       runAsUser: ${VOLSYNC_PUID:=1000}
       runAsGroup: ${VOLSYNC_PGID:=1000}

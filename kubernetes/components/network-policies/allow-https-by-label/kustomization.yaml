@@ -1,0 +1,8 @@
+# Nur Pods mit dem Label `beehive.lan64.de/egress: internet` dürfen ins
+# Internet, und nur per HTTPS (nicht ins LAN oder in den Cluster).
+# Label setzen: app-template unter controllers.<name>.pod.labels,
+# VolSync unter moverPodLabels.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - allow-https-by-label.yaml

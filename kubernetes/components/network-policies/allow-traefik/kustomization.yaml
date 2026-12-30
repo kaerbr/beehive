@@ -1,0 +1,5 @@
+# Traefik darf alle Pods im Namespace erreichen (Web-UIs über Ingress).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - allow-traefik.yaml

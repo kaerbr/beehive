@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-https-by-label
+spec:
+  podSelector:
+    matchLabels:
+      beehive.lan64.de/egress: internet
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # Pods und Services
+              - 172.16.0.0/12
+              - 192.168.0.0/16 # LAN inkl. Fritzbox
+              - 169.254.0.0/16 # Link-Local
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - fc00::/7 # ULA: Pods, Services und LAN
+              - fe80::/10 # Link-Local
+      ports:
+        - protocol: TCP
+          port: 443
