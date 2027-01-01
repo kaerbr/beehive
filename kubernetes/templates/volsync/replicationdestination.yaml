@@ -17,6 +17,12 @@ spec:
     cleanupTempPVC: True
     moverPodLabels:
       beehive.lan64.de/egress: internet # filen
+    moverResources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: ${VOLSYNC_MEMORY_LIMIT:=2Gi}
     moverSecurityContext:
       runAsUser: ${VOLSYNC_PUID:=1000}
       runAsGroup: ${VOLSYNC_PGID:=1000}
