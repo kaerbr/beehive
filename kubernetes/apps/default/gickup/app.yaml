@@ -23,8 +23,14 @@ spec:
             image:
               repository: ghcr.io/cooperspencer/gickup
               tag: 0.10.48-rootless
+            command: ["/bin/sh", "-c"]
             args:
-              - /config/conf.yml # ohne `cron:` in conf.yml läuft gickup einmal und beendet sich
+              # gickup legt pro Ref eine Datei an; gepackt bleiben für VolSync viel weniger Dateien übrig
+              - |
+                /gickup/gickup /config/conf.yml
+                rc=$?
+                find /data -type d -name '*.git' -prune -exec git -C {} pack-refs --all \;
+                exit $rc
             resources:
               requests:
                 cpu: 10m
